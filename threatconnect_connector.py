@@ -90,9 +90,13 @@ class ThreatconnectConnector(BaseConnector):
             return action_result.get_status()
 
         if not resp_json["status"]:
-            return action_result.set_status(phantom.APP_ERROR, "There was an error in parsing the response", resp_json)
+            return action_result.set_status(
+                phantom.APP_ERROR, "There was an error in parsing the response", resp_json
+            )
         elif resp_json["status"] != "Success":
-            return action_result.set_status(phantom.APP_ERROR, "Test Connectivity Failed", resp_json)
+            return action_result.set_status(
+                phantom.APP_ERROR, "Test Connectivity Failed", resp_json
+            )
 
         self.save_progress("Test Connectivity Passed")
 
@@ -111,7 +115,9 @@ class ThreatconnectConnector(BaseConnector):
             return action_result.get_status()
 
         if not resp_json.get("status"):
-            return action_result.set_status(phantom.APP_ERROR, "There was an error in parsing the response", resp_json)
+            return action_result.set_status(
+                phantom.APP_ERROR, "There was an error in parsing the response", resp_json
+            )
         elif resp_json.get("status") != "Success":
             return action_result.set_status(phantom.APP_ERROR, "Unable to List Owners", resp_json)
 
@@ -143,7 +149,13 @@ class ThreatconnectConnector(BaseConnector):
         return self._hunt_indicator(param)
 
     def _escape_tql_literal(self, value):
-        return str(value).replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"').replace("`", "\\`")
+        return (
+            str(value)
+            .replace("\\", "\\\\")
+            .replace("'", "\\'")
+            .replace('"', '\\"')
+            .replace("`", "\\`")
+        )
 
     def _create_payload_for_hunt_indicator(self, action_result, params):
         for key, indicator_type in INDICATOR_MAPPING_JSON_TO_FIELD.items():
@@ -155,7 +167,9 @@ class ThreatconnectConnector(BaseConnector):
                     ipaddress.ip_address(indicator_to_hunt)
                     indicator_type = THREATCONNECT_INDICATOR_FIELD_ADDRESS
                 except ValueError:
-                    return action_result.set_status(phantom.APP_ERROR, "Parameter 'ip' failed validation"), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Parameter 'ip' failed validation"
+                    ), None
             elif hunt_me := params.get(THREATCONNECT_JSON_DOMAIN):
                 if phantom.is_domain(hunt_me):
                     indicator_to_hunt, indicator_type = (
@@ -168,7 +182,9 @@ class ThreatconnectConnector(BaseConnector):
                         THREATCONNECT_INDICATOR_FIELD_URL,
                     )
                 else:
-                    return action_result.set_status(phantom.APP_ERROR, "Could not resolve parameter type"), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Could not resolve parameter type"
+                    ), None
 
         payload = {
             "fields": [],
@@ -176,15 +192,23 @@ class ThreatconnectConnector(BaseConnector):
         }
 
         # Append fields if parameters are present
-        payload["fields"].extend(field for key, field in INDICATOR_ATTRIBUTE_MAPPING_JSON_TO_FIELD.items() if params.get(key))
+        payload["fields"].extend(
+            field
+            for key, field in INDICATOR_ATTRIBUTE_MAPPING_JSON_TO_FIELD.items()
+            if params.get(key)
+        )
 
         if owners := params.get(THREATCONNECT_JSON_OWNER):
             if isinstance(owners, list):
                 owners_list = owners
             else:
-                owners_list = [owner.strip() for owner in owners.replace(";", ",").split(",") if owner.strip()]
+                owners_list = [
+                    owner.strip() for owner in owners.replace(";", ",").split(",") if owner.strip()
+                ]
 
-            payload["tql"] += " and ownerName in ({})".format(", ".join(f"'{self._escape_tql_literal(owner)}'" for owner in owners_list))
+            payload["tql"] += " and ownerName in ({})".format(
+                ", ".join(f"'{self._escape_tql_literal(owner)}'" for owner in owners_list)
+            )
 
         return phantom.APP_SUCCESS, payload
 
@@ -210,14 +234,18 @@ class ThreatconnectConnector(BaseConnector):
                 return action_result.get_status()
 
             if response["status"] == THREATCONNECT_STATUS_FAILURE:
-                return action_result.set_status(phantom.APP_ERROR, "Response failed", response["message"])
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Response failed", response["message"]
+                )
 
             page = response["data"]
             indicators.extend(page)
             if not response.get("next"):
                 break
             if not page:
-                return action_result.set_status(phantom.APP_ERROR, "ThreatConnect returned an empty paginated response")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "ThreatConnect returned an empty paginated response"
+                )
 
             payload["resultStart"] += len(page)
 
@@ -262,7 +290,11 @@ class ThreatconnectConnector(BaseConnector):
 
             body["type"] = indicator_type
         else:
-            return action_result.set_status(phantom.APP_ERROR, THREATCONNECT_NO_ENDPOINT_ERR), None, None
+            return (
+                action_result.set_status(phantom.APP_ERROR, THREATCONNECT_NO_ENDPOINT_ERR),
+                None,
+                None,
+            )
 
         # Add additional fields based on type
         if indicator_type == THREATCONNECT_INDICATOR_FIELD_HOST:
@@ -303,7 +335,9 @@ class ThreatconnectConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(params))
 
         endpoint = THREATCONNECT_ENDPOINT_INDICATOR_BASE
-        ret_val, body, params = self._create_payload_for_post_data(action_result=action_result, params=params)
+        ret_val, body, params = self._create_payload_for_post_data(
+            action_result=action_result, params=params
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -311,14 +345,18 @@ class ThreatconnectConnector(BaseConnector):
         if not params["fields"]:
             params = {}
 
-        ret_val, response = self._make_rest_call(action_result, endpoint, body=body, params=params, rtype=THREATCONNECT_POST)
+        ret_val, response = self._make_rest_call(
+            action_result, endpoint, body=body, params=params, rtype=THREATCONNECT_POST
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         action_result.add_data(response)
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Data successfully posted to ThreatConnect")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Data successfully posted to ThreatConnect"
+        )
 
     def _on_poll(self, params):
         action_result = self.add_action_result(ActionResult(dict(params)))
@@ -328,9 +366,13 @@ class ThreatconnectConnector(BaseConnector):
         config = self.get_config()
 
         if self.is_poll_now():
-            num_of_days = int(config.get(THREATCONNECT_JSON_DEF_NUM_DAYS, THREATCONNECT_DAYS_TO_POLL))
+            num_of_days = int(
+                config.get(THREATCONNECT_JSON_DEF_NUM_DAYS, THREATCONNECT_DAYS_TO_POLL)
+            )
 
-            start_time = datetime.utcfromtimestamp(time.time() - (num_of_days * THREATCONNECT_SECONDS_IN_A_DAY)).strftime(DATETIME_FORMAT)
+            start_time = datetime.utcfromtimestamp(
+                time.time() - (num_of_days * THREATCONNECT_SECONDS_IN_A_DAY)
+            ).strftime(DATETIME_FORMAT)
 
             self._container_limit = int(params[THREATCONNECT_CONFIG_POLL_NOW_CONTAINER_LIMIT])
 
@@ -342,7 +384,9 @@ class ThreatconnectConnector(BaseConnector):
                 )
             )
 
-            num_of_days = int(config.get(THREATCONNECT_JSON_DEF_NUM_DAYS, THREATCONNECT_DAYS_TO_POLL))
+            num_of_days = int(
+                config.get(THREATCONNECT_JSON_DEF_NUM_DAYS, THREATCONNECT_DAYS_TO_POLL)
+            )
 
             if self._state.get("first_run", True):
                 # Only goes here when its the first time polling with on_poll
@@ -359,7 +403,9 @@ class ThreatconnectConnector(BaseConnector):
 
         self.save_progress(f"Start time for polling: {start_time}")
 
-        self.save_progress(f"Querying for Indicators created between {datetime.utcnow().strftime(DATETIME_FORMAT)} and {start_time}")
+        self.save_progress(
+            f"Querying for Indicators created between {datetime.utcnow().strftime(DATETIME_FORMAT)} and {start_time}"
+        )
 
         self.save_progress("Making REST call for ingestion")
 
@@ -406,7 +452,9 @@ class ThreatconnectConnector(BaseConnector):
         """
         First poll will get the UNIX time for number_of_days ago and then convert it into zulu format
         """
-        return datetime.utcfromtimestamp(time.time() - (number_of_days * THREATCONNECT_SECONDS_IN_A_DAY)).strftime(DATETIME_FORMAT)
+        return datetime.utcfromtimestamp(
+            time.time() - (number_of_days * THREATCONNECT_SECONDS_IN_A_DAY)
+        ).strftime(DATETIME_FORMAT)
 
     def _create_containers(self, resp_json, start_time):
         """Returns 2 values, use RetVal"""
@@ -419,7 +467,9 @@ class ThreatconnectConnector(BaseConnector):
 
         # Iterate through all the indicators starting at the top of the list (which should be most recent)
         for indicator in resp_json["data"]:
-            indicator["dateAdded"] = parse_datetime(indicator["dateAdded"]).strftime(DATETIME_FORMAT)
+            indicator["dateAdded"] = parse_datetime(indicator["dateAdded"]).strftime(
+                DATETIME_FORMAT
+            )
 
             # Convert the indicator's dateAdded string to a UNIX timestamp to make life easier for everyone
             indicator_date_added_unix = int(parse_datetime(indicator["dateAdded"]).strftime("%s"))
@@ -452,7 +502,11 @@ class ThreatconnectConnector(BaseConnector):
         """
         Iterates through the recorded indicators in to ingest the correct containers count
         """
-        container_limit = self._container_limit if self._container_limit < len(indicator_list) else len(indicator_list)
+        container_limit = (
+            self._container_limit
+            if self._container_limit < len(indicator_list)
+            else len(indicator_list)
+        )
 
         successful_container_count = 0
         failed_indicator_count = 0
@@ -498,7 +552,9 @@ class ThreatconnectConnector(BaseConnector):
             # Create the container
             ret_val, container_message, id = self.save_container(container)
             if phantom.is_fail(ret_val):
-                self.debug_print(f"Failed to save container for indicator {indicator['id']}: {container_message}")
+                self.debug_print(
+                    f"Failed to save container for indicator {indicator['id']}: {container_message}"
+                )
                 failed_indicator_count += 1
                 continue
 
@@ -508,7 +564,9 @@ class ThreatconnectConnector(BaseConnector):
             # Add the artifact to that container
             ret_val, artifact_message, id = self.save_artifact(artifact)
             if phantom.is_fail(ret_val):
-                self.debug_print(f"Failed to save artifact for indicator {indicator['id']}: {artifact_message}")
+                self.debug_print(
+                    f"Failed to save artifact for indicator {indicator['id']}: {artifact_message}"
+                )
                 failed_indicator_count += 1
                 continue
 
@@ -523,12 +581,17 @@ class ThreatconnectConnector(BaseConnector):
                 break
 
         if failed_indicator_count:
-            return phantom.APP_ERROR, f"{failed_indicator_count} indicator(s) failed to ingest; checkpoint not advanced"
+            return (
+                phantom.APP_ERROR,
+                f"{failed_indicator_count} indicator(s) failed to ingest; checkpoint not advanced",
+            )
 
         if checkpoint and not self.is_poll_now():
             self._state[THREATCONNECT_JSON_LAST_DATE_TIME] = checkpoint
 
-        return phantom.APP_SUCCESS, ("Success" if successful_container_count else "No new indicators found")
+        return phantom.APP_SUCCESS, (
+            "Success" if successful_container_count else "No new indicators found"
+        )
 
     def _get_optional_cef_fields(
         self,
@@ -548,9 +611,13 @@ class ThreatconnectConnector(BaseConnector):
         if optional_cef_fields["confidence"]:
             updated_artifact["cef"].update({"confidence": optional_cef_fields["confidence"]})
         if optional_cef_fields["threatAssessRating"]:
-            updated_artifact["cef"].update({"threatAssessRating": optional_cef_fields["threatAssessRating"]})
+            updated_artifact["cef"].update(
+                {"threatAssessRating": optional_cef_fields["threatAssessRating"]}
+            )
         if optional_cef_fields["threatAssessConfidence"]:
-            updated_artifact["cef"].update({"threatAssessConfidence": optional_cef_fields["threatAssessConfidence"]})
+            updated_artifact["cef"].update(
+                {"threatAssessConfidence": optional_cef_fields["threatAssessConfidence"]}
+            )
         if optional_cef_fields["md5"]:
             updated_artifact["cef"].update({"fileHashMd5": optional_cef_fields["md5"]})
             updated_artifact["cef_types"].update({"fileHashMd5": ["md5"]})
@@ -720,10 +787,14 @@ class ThreatconnectConnector(BaseConnector):
         signature_raw = f"{encoded_url}:{rtype.upper()}:{timestamp_nonce}"
         # Autograph time
         try:
-            signature_hmac = hmac.new(str(secret_key), signature_raw, digestmod=hashlib.sha256).digest()
+            signature_hmac = hmac.new(
+                str(secret_key), signature_raw, digestmod=hashlib.sha256
+            ).digest()
             authorization = f"TC {api_id}:{base64.b64encode(signature_hmac)}"
         except Exception:
-            signature_hmac = hmac.new(secret_key.encode(), signature_raw.encode(), digestmod=hashlib.sha256).digest()
+            signature_hmac = hmac.new(
+                secret_key.encode(), signature_raw.encode(), digestmod=hashlib.sha256
+            ).digest()
             authorization = f"TC {api_id}:{base64.b64encode(signature_hmac).decode()}"
 
         header = {
@@ -739,7 +810,9 @@ class ThreatconnectConnector(BaseConnector):
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, "Empty response and no information in the header"),
+            action_result.set_status(
+                phantom.APP_ERROR, "Empty response and no information in the header"
+            ),
             None,
         )
 
