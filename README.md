@@ -1,7 +1,7 @@
 # ThreatConnect
 
 Publisher: Splunk <br>
-Connector Version: 4.0.2 <br>
+Connector Version: 4.0.3 <br>
 Product Vendor: ThreatConnect <br>
 Product Name: ThreatConnect <br>
 Minimum Product Version: 7.0.0
