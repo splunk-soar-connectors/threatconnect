@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 4.0.2 <br>
 Product Vendor: ThreatConnect <br>
 Product Name: ThreatConnect <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 This app integrates with the ThreatConnect platform to provide various hunting actions in addition to threat ingestion
 
