@@ -727,9 +727,8 @@ class ThreatconnectConnector(BaseConnector):
                 return RetVal("sha256", consts.THREATCONNECT_INDICATOR_FIELD_FILE)
             elif phantom.is_url(primary_field):
                 return RetVal("text", consts.THREATCONNECT_INDICATOR_FIELD_URL)
-            elif phantom.is_domain(primary_field):
-                if "." in primary_field:
-                    return RetVal("hostName", consts.THREATCONNECT_INDICATOR_FIELD_HOST)
+            elif phantom.is_domain(primary_field) and "." in primary_field:
+                return RetVal("hostName", consts.THREATCONNECT_INDICATOR_FIELD_HOST)
         return RetVal(phantom.APP_ERROR, consts.THREATCONNECT_NO_ENDPOINT_ERR)
 
     def _get_cef_details(self, required_fields):
